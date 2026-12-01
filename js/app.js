@@ -1183,6 +1183,8 @@
           this.searchIndex = null;
           this._showcasePoolCache = null;
           this._soloPersonEventsCache = null;
+          this._milestonePersonTokensZh = null;
+          this._milestonePersonTokensEn = null;
           this._extraEnTermMap = null;
           this._challengeBaseTiers = null;
           if (this.grpSettlements && typeof this.grpSettlements.querySelectorAll === 'function') {
@@ -2338,12 +2340,22 @@
         const el = this._id(id);
         if (el) el.textContent = this.locale === 'en' ? enTxt : this._zh(zhTxt);
       };
-      setMoreCopy('lbl-more-story', 'Making-Of Essay (ZH)', '创作手记 · 幕后故事');
-      setMoreCopy('sub-more-story', 'From textbook maps to Jiangshan', '从课本插图到开源历史地图');
-      setMoreCopy('lbl-more-about', 'About & More Projects', '作者博客 · 更多作品');
-      setMoreCopy('sub-more-about', 'deanchen.me', 'deanchen.me');
-      setMoreCopy('lbl-more-contact', 'Guestbook & Feedback', '留言与勘误');
-      setMoreCopy('sub-more-contact', 'Public notes · Report errata', '访客留言 · 史料勘误反馈');
+      setMoreCopy('lbl-more-guide', 'About & Guide', '关于本站 · 玩法指南');
+      setMoreCopy('sub-more-guide', 'Shortcuts · Sources & notices', '快捷操作 · 数据来源与声明');
+      const aboutHrefBase =
+        this.locale === 'en'
+          ? 'topics/about-en.html'
+          : this.locale === 'zh-tw'
+            ? 'topics/about.html?lang=zh-tw'
+            : 'topics/about.html';
+      const guideLink = this._id('lnk-more-guide');
+      if (guideLink) guideLink.href = aboutHrefBase;
+      setMoreCopy('lbl-more-story', 'Making-Of Essay', '创作手记 · 幕后故事');
+      setMoreCopy('sub-more-story', 'From textbook maps to Jiangshan (ZH)', '从课本插图到开源历史地图');
+      setMoreCopy('lbl-more-about', 'Author Blog', '作者博客 · 更多作品');
+      setMoreCopy('sub-more-about', 'More projects · deanchen.me', 'deanchen.me');
+      setMoreCopy('lbl-more-contact', 'Guestbook & Errata', '访客留言 · 史料勘误');
+      setMoreCopy('sub-more-contact', 'Public notes · Report errors', '留言交流 · 纠错与建议反馈');
       setMoreCopy('lbl-more-github', 'GitHub Repository', 'GitHub 开源仓库');
       setMoreCopy('sub-more-github', 'DeanChensj/jiangshan-map · ★ Star', 'DeanChensj/jiangshan-map · ★ Star');
       if (typeof this._updateFeedbackUi === 'function') this._updateFeedbackUi();
@@ -2365,7 +2377,7 @@
       }
       this._id('gesture-guide').textContent = this.uiStr(
         'hint',
-        '滚轮缩放 · 拖拽平移 · 点击城名或双击任意处查沿革 · ← → 逐事件跳转（Shift+← → ±10年） · 空格播放'
+        '滚轮缩放地图或时间轴 · 拖拽平移 · 点击城名或双击查沿革 · ← → 逐事件（Shift ±10年） · 空格播放'
       );
       this._id('txt-seat-label').textContent = this.uiStr('capital_k', '都城');
       this._id('txt-milestones-heading').textContent = this.uiStr('events_h', '重大事件');
@@ -2373,6 +2385,12 @@
         'caveat',
         '历史疆域与政区为示意性近似，非精确测绘边界。地形晕渲据 SRTM、GMTED2010 公开高程数据。'
       );
+      const disclaimerAboutLink = this._id('lnk-disclaimer-about');
+      if (disclaimerAboutLink) {
+        disclaimerAboutLink.textContent =
+          this.locale === 'en' ? 'Sources & notices' : this._zh('数据源与声明');
+        disclaimerAboutLink.href = `${aboutHrefBase}#sec-disclaimer`;
+      }
       this._id('txt-year-suffix').textContent = this.uiStr('year_unit', '年');
       this._syncStepNavTooltips();
       const inpYear = this._id('inp-year');
@@ -2395,6 +2413,11 @@
           'aria-label',
           this.locale === 'en' ? 'Year slider' : '年份滑块'
         );
+        scrubberTrack.title = this.embed
+          ? ''
+          : this.locale === 'en'
+            ? 'Scroll timeline to zoom, double-click to reset'
+            : this._zh('时间轴滚轮缩放，双击复原');
       }
       this._syncMobileYearEditorLocale();
       const chroniclePane = this._id('chronicle-pane');
@@ -7005,8 +7028,9 @@
         if (Math.abs(this._scrubberView.start - v.start) < 1e-9) { panDir = 0; return; }
         panRaf = requestAnimationFrame(panStep);
       };
-      track.addEventListener('touchstart', (e) => { if (e.touches && e.touches.length >= 2) e.preventDefault(); }, { passive: false });
-      track.addEventListener('contextmenu', (e) => { if (scrubbing) e.preventDefault(); });
+      track.addEventListener('touchstart', (e) => { if (e.cancelable !== false) e.preventDefault(); }, { passive: false });
+      track.addEventListener('contextmenu', (e) => { e.preventDefault(); });
+      track.addEventListener('selectstart', (e) => { e.preventDefault(); });
       track.addEventListener('pointerdown', (e) => {
         if (this.challenge || (activeId !== null && pid(e) !== activeId)) return;
         activeId = pid(e);
@@ -7267,7 +7291,11 @@
             this.locale === 'en'
               ? `${this.dynastyName(d)} (${this.formatSpan(d)})`
               : `${this.dynastyName(d)}（${this.formatSpan(d)}）`;
-          cell.title = fullLabel;
+          cell.title = this.embed
+            ? fullLabel
+            : this.locale === 'en'
+              ? `${fullLabel} · Scroll to zoom, double-click to reset`
+              : `${fullLabel} · ${this._zh('滚轮缩放，双击复原')}`;
           cell.setAttribute('aria-label', fullLabel);
         }
         const tk = tickNodes[idx];
