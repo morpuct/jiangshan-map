@@ -1,0 +1,26 @@
+name: Sync with upstream
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Merge upstream main into fork
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          out=$(gh api --method POST "repos/$REPO/merge-upstream" -f branch=main)
+          echo "$out" | jq -r '"merge_type=\(.merge_type) branch=\(.base_branch)"'
