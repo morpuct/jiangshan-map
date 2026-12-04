@@ -106,7 +106,6 @@
     "event:donghan:25b",
     "event:donghan:32",
     "event:donghan:57",
-    "event:donghan:68",
     "event:donghan:69",
     "event:donghan:73",
     "event:donghan:73b",
@@ -426,7 +425,6 @@
     "event:xihan:-195b",
     "event:xihan:-196",
     "event:xihan:-196b",
-    "event:xihan:-2",
     "event:xihan:-200",
     "event:xihan:-200b",
     "event:xihan:-201",
@@ -603,14 +601,12 @@
     "milestone:donghan:211",
     "milestone:donghan:214",
     "milestone:donghan:215",
-    "milestone:donghan:216",
     "milestone:donghan:219",
     "milestone:donghan:25",
     "milestone:donghan:36",
     "milestone:donghan:39",
     "milestone:donghan:43",
     "milestone:donghan:48",
-    "milestone:donghan:68",
     "milestone:donghan:69",
     "milestone:donghan:73",
     "milestone:donghan:79",
@@ -915,7 +911,6 @@
     "milestone:zhanguo:-353",
     "milestone:zhanguo:-356",
     "milestone:zhanguo:-381",
-    "milestone:zhanguo:-386",
-    "person:yuxi"
+    "milestone:zhanguo:-386"
   ]
 }

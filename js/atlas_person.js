@@ -1131,6 +1131,17 @@
       const clamped = Math.max(0, Math.min(events.length - 1, idx));
       this.activePersonEventIdx = clamped;
       const ev = events[clamped];
+      if (typeof window !== 'undefined' && window.innerWidth <= 900) {
+        const cardEl = this._id('genealogy-card');
+        if (
+          cardEl &&
+          cardEl.classList &&
+          cardEl.classList.contains('is-sheet-expanded') &&
+          typeof this.toggleGenealogySheetExpand === 'function'
+        ) {
+          this.toggleGenealogySheetExpand(false);
+        }
+      }
       this.closeMilestoneBalloon();
       this._inPersonSync = true;
       this._runWithDeferredTypography(() => {
@@ -2463,12 +2474,22 @@
       const loreEl = this._id('genealogy-lore');
       if (loreEl) {
         if (isMulti) {
+          const isAdhocTrack = (tr) => String(tr.profile.key || '').startsWith('adhoc_');
           const validSpans = tracks
             .map((tr) => ({
               tr,
               span: Array.isArray(tr.profile.span) ? tr.profile.span : null,
             }))
-            .filter((item) => item.span);
+            .filter(
+              (item) =>
+                item.span &&
+                item.span.length >= 2 &&
+                !item.tr.profile.spanUnknown &&
+                !isAdhocTrack(item.tr) &&
+                item.span.slice(0, 2).every(Number.isFinite) &&
+                item.span[1] >= item.span[0]
+            );
+          const completeDates = validSpans.length === tracks.length;
           let minSpan = Infinity;
           let maxSpan = -Infinity;
           let ovStart = -Infinity;
@@ -2479,9 +2500,15 @@
             if (span[0] > ovStart) ovStart = span[0];
             if (span[1] < ovEnd) ovEnd = span[1];
           }
-          const hasCommonOverlap = validSpans.length >= 2 && ovEnd >= ovStart;
+          const hasCommonOverlap = completeDates && validSpans.length >= 2 && ovEnd >= ovStart;
           const ovYears = hasCommonOverlap ? Math.max(1, ovEnd - ovStart + 1) : 0;
-          const badgeLabel = isEn ? 'Co-Lifespan' : '同世交集';
+          const badgeLabel = !completeDates
+            ? isEn
+              ? 'Lifespans'
+              : '生卒并观'
+            : isEn
+              ? 'Co-Lifespan'
+              : '同世交集';
           const rangeLabel = hasCommonOverlap
             ? isEn
               ? `${ovYears} yrs (${fmtYrShort(ovStart)}–${fmtYrShort(ovEnd)})`
@@ -2491,7 +2518,7 @@
               : `隔代并观 · 跨 ${Math.max(1, maxSpan - minSpan)} 载`;
 
           let ganttHtml = '';
-          if (validSpans.length >= 2 && maxSpan > minSpan) {
+          if (completeDates && validSpans.length >= 2 && maxSpan > minSpan) {
             const totalW = Math.max(1, maxSpan - minSpan);
             const ovLeft = hasCommonOverlap ? ((ovStart - minSpan) / totalW) * 100 : 0;
             const ovWidth = hasCommonOverlap ? Math.max(1.5, ((ovEnd - ovStart) / totalW) * 100) : 0;
@@ -2522,6 +2549,26 @@
             ganttHtml = `<div class="mp-span-chart">${rowsHtml}</div>`;
           }
 
+          const headBodyHtml = !completeDates
+            ? tracks
+                .map((tr) => {
+                  const pName = escHtml(isEn ? tr.profile.en : tr.profile.zh);
+                  const isAdhocTr = isAdhocTrack(tr);
+                  const rawSpan = Array.isArray(tr.profile.span) ? tr.profile.span : null;
+                  const validSpanPair =
+                    rawSpan &&
+                    rawSpan.length >= 2 &&
+                    rawSpan.slice(0, 2).every(Number.isFinite) &&
+                    rawSpan[1] >= rawSpan[0];
+                  const spanStr = validSpanPair
+                    ? this._formatPersonSpan(rawSpan, isAdhocTr, tr.profile.spanUnknown)
+                    : '';
+                  const labelSpan = spanStr || (isEn ? ' (?–?)' : '（？—？）');
+                  return `<span class="pass-lore-desc"><span style="color:${tr.color};font-weight:600">${pName}</span>${escHtml(labelSpan)}</span>`;
+                })
+                .join('')
+            : `<span class="pass-lore-range">${rangeLabel}</span>`;
+
           const sharedStops = [];
           events.forEach((ev, idx) => {
             if (!ev.isSharedEncounter) return;
@@ -2540,7 +2587,7 @@
             : '';
 
           loreEl.innerHTML =
-            `<div class="pass-lore-head"><span class="pass-lore-badge">${badgeLabel}</span><span class="pass-lore-range">${rangeLabel}</span></div>` +
+            `<div class="pass-lore-head"><span class="pass-lore-badge">${badgeLabel}</span>${headBodyHtml}</div>` +
             ganttHtml +
             sharedLineHtml;
           loreEl.classList.remove('is-hidden');
@@ -2887,9 +2934,24 @@
       } else {
         nextLabel = isEn ? 'Back to overview' : '回到全图总览';
       }
+      const isPlaying = Boolean(this.personTimer);
+      const playLabel = isPlaying
+        ? isEn
+          ? 'Pause'
+          : this._zh('暂停')
+        : isEn
+          ? 'Autoplay'
+          : this._zh('自动播放');
       footEl.innerHTML =
+        `<button type="button" class="gen-foot-play${isPlaying ? ' is-playing' : ''}" id="act-person-play" aria-pressed="${isPlaying}">${
+          isPlaying ? SVG_ICONS.pause : SVG_ICONS.play
+        }<span>${playLabel}</span></button>` +
         `<button type="button" class="gen-foot-next" id="act-person-next"><span>${nextLabel}</span>${SVG_ICONS.arrowRight}</button>`;
       footEl.classList.remove('is-hidden');
+      const playBtn = footEl.querySelector('#act-person-play');
+      if (playBtn) {
+        playBtn.addEventListener('click', () => this.togglePersonAutoplay());
+      }
       const nextBtn = footEl.querySelector('#act-person-next');
       if (nextBtn) {
         nextBtn.addEventListener('click', () => this.selectPersonEvent(next ? nextIdx : -1, true));

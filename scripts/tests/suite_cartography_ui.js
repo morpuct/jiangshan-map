@@ -257,9 +257,9 @@ async function runCartographyUiSuite(ctx) {
       ['s_dongjin_c', '前秦'],
       ['s_dongjin_385', '后凉'],
       ['s_dongjin_d0', '后凉'],
-      ['s_dongjin_397', '北凉'],
-      ['s_dongjin_d1', '北凉'],
-      ['s_dongjin_399', '北凉'],
+      ['s_dongjin_397', '后凉'],
+      ['s_dongjin_d1', '后凉'],
+      ['s_dongjin_399', '后凉'],
       ['s_dongjin_404', '北凉'],
       ['s_dongjin_d', '北凉'],
       ['s_dongjin_410', '北凉'],
@@ -482,7 +482,8 @@ async function runCartographyUiSuite(ctx) {
       }
       // 2) Post-215 CE Hetao & Alashan contraction (Jian'an 20): Jiuyuan/Wuyuan ([108.27, 41.10]), Shengle ([111.82, 40.48]), Alashan ([105.60, 39.50]), & Gobi north of Yinshan ([108.50, 42.00]) in Xianbei; Zhongwei ([105.19, 37.51]) & Xinzhou ([112.73, 38.42]) kept
       for (const [sk, coreTitle] of [
-        ['s_donghan_e', '曹操'],
+        ['s_donghan_e2', '曹操'],
+        ['s_donghan_f', '曹操'],
         ['s_sanguo', '魏'],
         ['s_xijin_a', '晋'],
       ]) {
@@ -499,6 +500,11 @@ async function runCartographyUiSuite(ctx) {
           `${sk}: Wuyuan, Shengle, Alashan, & Yinshan-north must belong to 鲜卑 after 215 CE while Zhongwei & Xinzhou remain in ${coreTitle}`
         );
       }
+      assert(
+        snapshots.s_donghan_e.polities.some((p) => p.title === '南匈奴（内附）') &&
+          !snapshots.s_donghan_e2.polities.some((p) => p.title === '南匈奴（内附）'),
+        's_donghan_e (214 CE) must retain 南匈奴（内附） while s_donghan_e2 (215-218 CE) removes it'
+      );
       // 3) 306-311 CE (s_xijin_a2): Ye in 汉赵, Luoyang/Jinyang in 晋; 311-316 CE (s_xijin_b): Luoyang in 汉赵 while Chang'an (313-316 capital) stays in 晋; 350 CE (s_dongjin_350): Chang'an in 前秦, Ye in 冉魏
       assert(
         hasPolAt('s_xijin_a2', '汉赵', 114.39, 36.1) &&
@@ -700,7 +706,7 @@ async function runCartographyUiSuite(ctx) {
       }
       // De-provincialize modern Gansu Mazongshan ([96.80, 41.80]) & modern Minqin-Tengger spike ([103.90, 39.30]) across Han–Five Dynasties + Ming
       const deProvCoreSet = new Set([
-        '汉（郡国并行）', '汉', '新（王莽）', '隗嚣 · 窦融', '东汉', '马腾', '马腾 · 韩遂', '曹操',
+        '汉', '新（王莽）', '隗嚣 · 窦融', '东汉', '马腾', '马腾 · 韩遂', '曹操',
         '魏', '晋', '汉赵', '前赵', '后赵', '前凉', '前秦', '后凉', '西凉', '北凉',
         '北魏', '西魏', '北周', '隋', '凉（李轨）', '唐', '武周', '吐蕃', '归义军（张议潮）',
         '沙州归义军', '甘州回鹘', '凉州（六谷部）', '明', '哈密卫（关西七卫）', '大顺（李自成）',
@@ -2964,11 +2970,11 @@ async function runCartographyUiSuite(ctx) {
 
     // 3. 西汉初 (s_xihan_a -202..-175 BCE; s_xihan_a2 -174..-128 BCE) & 汉武帝北伐南征: 河南地 (朔方) in 匈奴 until -127 BCE; 河西前174归匈奴
     assert(
-      hasPt('s_xihan_a', '汉（郡国并行）', 110.261, 37.501) &&
-        hasPt('s_xihan_a', '汉（郡国并行）', 111.19, 40.27) &&
-        hasPt('s_xihan_a', '汉（郡国并行）', 103.861, 35.381) &&
+      hasPt('s_xihan_a', '汉', 110.261, 37.501) &&
+        hasPt('s_xihan_a', '汉', 111.19, 40.27) &&
+        hasPt('s_xihan_a', '汉', 103.861, 35.381) &&
         hasPt('s_xihan_a', '匈奴', 107.401, 40.751) &&
-        hasPt('s_xihan_a2', '汉（郡国并行）', 108.941, 34.341) &&
+        hasPt('s_xihan_a2', '汉', 108.941, 34.341) &&
         hasPt('s_xihan_a2', '匈奴', 107.401, 40.751) &&
         hasPt('s_xihan_a2', '匈奴', 102.641, 37.931) &&
         hasPt('s_xihan_a2', '匈奴', 94.661, 40.141) &&
@@ -3000,8 +3006,8 @@ async function runCartographyUiSuite(ctx) {
         hasPt('s_qin_c', '楚（张楚 · 怀王）', 115.5, 27.5) &&
         hasPt('s_qin_d', '楚（怀王 · 项羽）', 115.5, 27.5) &&
         hasPt('s_qin_chuhan', '西楚（项羽）', 115.5, 27.5) &&
-        hasPt('s_xihan_a', '汉（郡国并行）', 115.0, 25.8) &&
-        hasPt('s_xihan_a2', '汉（郡国并行）', 115.0, 25.8) &&
+        hasPt('s_xihan_a', '汉', 115.0, 25.8) &&
+        hasPt('s_xihan_a2', '汉', 115.0, 25.8) &&
         hasPt('s_xihan_b1', '汉', 115.0, 25.8) &&
         hasPt('s_xihan_b2', '汉', 115.0, 25.8) &&
         hasPt('s_xihan_b3a', '汉', 115.0, 25.8),
