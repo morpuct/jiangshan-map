@@ -637,7 +637,7 @@ window.EN_LOCALE = {
       "Youzhou"
     ],
     "wudai:923": [
-      "Proclaiming Later Tang at Weizhou, Li Cunxu launches a surprise crossing to take Bianzhou",
+      "At Weizhou, Li Cunxu founds Later Tang, takes Yunzhou & Bianzhou; the Liang emperor is killed",
       "Bianzhou"
     ],
     "wudai:936": [
@@ -649,11 +649,11 @@ window.EN_LOCALE = {
       "Jinling"
     ],
     "wudai:939": [
-      "Ngo Quyen defeats the Southern Han fleet on the Bach Dang River and rules Jiaozhou independently",
+      "After the Bach Dang victory (938), Ngo Quyen proclaims himself king at Jiaozhou",
       "Jiaozhou"
     ],
     "wudai:947": [
-      "Khitan captures Shi Chonggui to end Later Jin and proclaims Liao; Liu Zhiyuan founds Later Han",
+      "Khitan ends Later Jin and proclaims Liao; Liu Zhiyuan takes the throne and adopts Han",
       "Bianzhou · Taiyuan"
     ],
     "wudai:951": [
@@ -661,7 +661,7 @@ window.EN_LOCALE = {
       "Bianzhou · Taiyuan · Tanzhou"
     ],
     "wudai:954": [
-      "Battle of Gaoping: Chai Rong and Zhao Kuangyin crush the combined Northern Han and Liao army",
+      "Battle of Gaoping: Chai Rong and Zhao Kuangyin rout Northern Han; Khitan withdraws intact",
       "Gaoping (Zezhou)"
     ],
     "wudai:955": [
@@ -669,7 +669,7 @@ window.EN_LOCALE = {
       "Qinzhou · Shouzhou"
     ],
     "wudai:958": [
-      "Shizong of Later Zhou compels Southern Tang to cede all 14 prefectures north of the Yangtze",
+      "Zhou Shizong forces Southern Tang to cede its last 4 Jiangbei prefectures (14 total)",
       "Yangzhou (Jiangdu)"
     ],
     "beisong:960": [
@@ -1105,7 +1105,7 @@ window.EN_LOCALE = {
       "Xiling (Yichang)"
     ],
     "sanguo:279": [
-      "Western Jin launches six-pronged invasion of Eastern Wu",
+      "Jin launches six-pronged invasion of Wu; Wang Jun's fleet sails down from Yizhou",
       "Jiangling · Jianye"
     ],
     "nanbei:550": [
@@ -1229,7 +1229,7 @@ window.EN_LOCALE = {
       "Shangjing Linhuangfu"
     ],
     "wudai:917": [
-      "Liu Yan proclaims Southern Han at Xingwangfu (Guangzhou)",
+      "Liu Yan proclaims Great Yue at Guangzhou (renamed Han in 918, known as Southern Han)",
       "Xingwangfu (Guangzhou)"
     ],
     "wudai:925": [
@@ -1237,15 +1237,15 @@ window.EN_LOCALE = {
       "Chengdu"
     ],
     "wudai:934": [
-      "After annexing Dongchuan to control Sichuan, governor Meng Zhixiang proclaims Later Shu",
+      "Having annexed Dongchuan (932), Meng Zhixiang proclaims Later Shu at Chengdu amid turmoil",
       "Chengdu"
     ],
     "wudai:945": [
-      "Southern Tang conquers Min and partitions its territory with Wuyue",
+      "Southern Tang conquers Min; Wuyue takes Fuzhou in 946–947, partitioning Min territory",
       "Fuzhou · Jianzhou"
     ],
     "wudai:959": [
-      "Zhou Shizong recovers Three Passes from Liao before dying, leaving child heir Chai Zongxun",
+      "Zhou Shizong recovers 3 prefectures and 2 passes from Liao before dying, leaving Chai Zongxun",
       "Waqiao Pass (Xiongzhou)"
     ],
     "beisong:961": [
@@ -2233,7 +2233,7 @@ window.EN_LOCALE = {
       "Fengtian (Qianxian) · Chang'an"
     ],
     "wudai:910": [
-      "Qian Liu builds Qiantang sea walls in Wuyue; Xu Wen consolidates Yang Wu in Jianghuai",
+      "Qian Liu builds Qiantang sea walls in Wuyue; Xu Wen consolidates Yang Wu in Jianghuai (from 908)",
       "Hangzhou · Yangzhou"
     ],
     "wudai:927": [
@@ -3055,6 +3055,16 @@ window.EN_LOCALE = {
     "黑河": "Heihe",
     "阿尔巴津（俄罗斯）": "Albazin (Russia)",
     "长春": "Changchun",
+    "归绥": "Guisui",
+    "安东": "Andong",
+    "崖县": "Yaxian",
+    "兴城": "Xingcheng",
+    "崇善": "Chongshan",
+    "三元": "Sanyuan",
+    "泽当": "Zedang",
+    "康定": "Kangding",
+    "延吉": "Yanji",
+    "思茅": "Simao",
     "秦都": "Qin imperial capital",
     "原齐国都城": "Former capital of Qi",
     "原赵国都城": "Former capital of Zhao",
@@ -4550,6 +4560,7 @@ window.EN_LOCALE = {
     "南郡治所": "Seat of Nan Commandery",
     "南阳郡治": "Seat of Nanyang Commandery",
     "司马懿平公孙渊": "Pacified by Sima Yi against Gongsun Yuan",
+    "公孙氏辽东治所，238年司马懿平公孙渊收复": "Liaodong seat of the Gongsun clan; recovered by Sima Yi in 238 CE",
     "吉林将军驻地": "Seat of the General of Jilin",
     "后唐建号之地": "Founding seat of Later Tang",
     "吴郡治所": "Seat of Wu Commandery",
@@ -5008,6 +5019,9 @@ window.EN_LOCALE = {
     "1895 — 1898 · 甲午战败与马关条约：割让台湾、澎湖予日本，列强瓜分狂潮前夕": "1895–1898 CE · Post-Treaty of Shimonoseki: Taiwan and Penghu Ceded to Japan, Eve of Scramble for Concessions",
     "1898 — 1912 · 戊戌瓜分狂潮与晚清危局：德租胶州湾、俄租旅大、英租威海卫与九龙新界": "1898–1912 CE · Scramble for Concessions: German Jiaozhou Bay, Russian Lüda & British Weihaiwei and New Territories",
     "外蒙古（自治/苏控）": "Outer Mongolia (Autonomous / Soviet-Controlled)",
+    "外蒙古（自治）": "Outer Mongolia (Autonomous)",
+    "西藏地方": "Tibet (Local Authority)",
+    "朝鲜半岛": "Korean Peninsula",
     "蒙古人民共和国": "Mongolian People's Republic",
     "辽吉（日军侵占）": "Liaoning & Jilin (Japanese Occupation)",
     "北洋政府 · 皖系（段祺瑞）": "Beiyang Govt · Anhui Clique (Duan Qirui)",
@@ -5490,6 +5504,20 @@ window.EN_LOCALE = {
     "后金肇基之地，清尊为兴京": "Ancestral birthplace of Later Jin, honored by the Qing court as Xingjing",
     "1945年抗战胜利台湾光复": "Retrocession of Taiwan in 1945 following victory in the War of Resistance",
     "1946年承认外蒙古独立": "Outer Mongolian independence recognized in 1946",
+    "东北重要交通与商埠枢纽；1932—1945年伪满洲国改称“新京”作伪都": "Major Northeast railway and commercial hub; renamed \"Xinjing\" (1932–1945) as the puppet capital of Manchukuo",
+    "1913年合归化、绥远二城置归绥县，民国绥远省会；1954年改称呼和浩特": "Formed in 1913 by merging Guihua and Suiyuan into Guisui County, provincial capital of Suiyuan; renamed Hohhot in 1954",
+    "清光绪二年设安东县，民国安东省会与鸭绿江口商埠；1965年改称丹东": "Andong County established in 1876; ROC Andong provincial capital and Yalu estuary treaty port; renamed Dandong in 1965",
+    "1912年改崖州为崖县，民国琼南重镇；1984年撤县设三亚市": "Renamed Yaxian from Yazhou in 1912; southern Hainan hub; upgraded to Sanya City in 1984",
+    "旧徽州府境，民国皖南文化与商贸重镇；1987年设地级黄山市": "Historic Huizhou prefecture center in southern Anhui; prefecture-level Huangshan City established in 1987",
+    "民国属当涂县，1956年析置马鞍山市": "Administered under Dangtu County during the ROC; Ma'anshan City carved out in 1956",
+    "民国滇南名邑建水县，1957年设红河哈尼族彝族自治州": "Historic Jianshui County in southern Yunnan; Honghe Prefecture established in 1957",
+    "1914年改宁远县为兴城县，毗邻葫芦岛军商港；1994年锦西改称葫芦岛市": "Ningyuan renamed Xingcheng County in 1914 adjacent to Huludao Port; Jinxi renamed Huludao City in 1994",
+    "民国崇善县，1951年与左县合并始称崇左": "Chongshan County during the ROC; merged with Zuo County in 1951 to form Chongzuo",
+    "1929年青海建省改碾伯县为乐都县；1978年设海东地区": "Nianbo renamed Ledu County upon Qinghai's 1929 provincial founding; Haidong Prefecture created in 1978",
+    "雅砻河谷重镇泽当（乃东），1955年后设山南专区": "Zedang (Tsetang / Nedong), key town in the Yarlung Valley; Shannan Prefecture formed after 1955",
+    "民国西康省会（原打箭炉）": "Provincial capital of Xikang during the ROC (formerly Dajianlu)",
+    "民国延吉县，图们江流域重镇；1952年设延边朝鲜族自治区": "Yanji County in the Tumen River basin during the ROC; Yanbian Prefecture established in 1952",
+    "民国思茅县，滇南茶马贸易重镇；2007年改称普洱市": "Simao County, southern Yunnan Tea-Horse trade hub during the ROC; renamed Pu'er City in 2007",
     "郢都（江陵）": "Yingdu (Jiangling)",
     "函谷关（灵宝）": "Hangu Pass (Lingbao)",
     "井陉 · 成皋": "Jingxing & Chenggao",
@@ -6478,6 +6506,7 @@ window.EN_LOCALE = {
     "州郡政区：宋初路州与十国政区": "Prefectures: Early Song Circuits, Prefectures & Ten Kingdoms",
     "州郡政区：历代州郡政区": "Prefectures: Historical Provinces & Commanderies",
     "州郡政区：魏蜀吴州郡政区": "Prefectures: Provinces & Commanderies of Wei, Shu & Wu",
+    "州郡政区：西晋与孙吴州郡政区": "Prefectures: Provinces & Commanderies of Western Jin & Eastern Wu",
     "州郡政区：唐代十道/十五道与州府政区": "Prefectures: Tang 10/15 Circuits & Prefectures",
     "州郡政区：唐代道州与边疆都护政区": "Prefectures: Tang Circuits, Prefectures & Frontier Protectorates",
     "州郡政区：五代十国州府与割据政区": "Prefectures: Five Dynasties & Ten Kingdoms Prefectures",
@@ -6648,6 +6677,7 @@ window.EN_LOCALE = {
     "黄龙元年（229）孙权自武昌迁都于此，孙吴帝都": "Imperial capital of Eastern Wu after Sun Quan moved the court from Wuchang in 229 CE",
     "曹魏南阳郡治及荆州军事重镇，诸葛亮《出师表》“宛、洛”所指": "Seat of Nanyang Commandery and key Cao Wei northern Jingzhou fortress cited in Zhuge Liang's Northern Memorial",
     "孙权黄武元年（221–229）及孙皓甘露元年（265–266）定都于此，后为孙吴陪都": "Eastern Wu capital under Sun Quan (221–229 CE) and Sun Hao (265–266 CE), serving as Wu's western secondary capital",
+    "孙权自221年徙治于此（222年建元黄武，229年称帝后迁建业）及孙皓甘露元年（265–266）定都于此，后为孙吴陪都": "Eastern Wu capital under Sun Quan (221–229 CE, Huangwu era from 222) and Sun Hao (265–266 CE), later Wu's western secondary capital",
     "方国珍": "Fang Guozhen",
     "天完 · 陈友谅": "Tianwan · Chen Youliang",
     "征东行省": "Zhengdong Province",

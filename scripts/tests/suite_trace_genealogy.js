@@ -438,6 +438,32 @@ async function runTraceGenealogySuite(ctx) {
     rocDyn && rocDyn.settlements.length >= 180 && prcDyn && prcDyn.settlements.length >= 185,
     `Expected ROC (>=180) and PRC (>=185) to include deduplicated modern cities, got ROC=${rocDyn && rocDyn.settlements.length}, PRC=${prcDyn && prcDyn.settlements.length}`
   );
+  // 23b-roc. Guard against post-1949 anachronisms, missing Taiwan retrocession appear=1945, and lost historical ROC names
+  {
+    const cc = rocDyn.settlements.find((s) => s.ancient === '长春');
+    assert(
+      cc && Array.isArray(cc.eraNames) && cc.eraNames.some((en) => en.from === 1932 && en.until === 1945 && en.zh === '新京'),
+      `ROC must include 长春 with eraNames mapping 1932–1945 to 新京, got ${JSON.stringify(cc)}`
+    );
+    for (const [anc, mod] of [
+      ['归绥', '呼和浩特'],
+      ['安东', '丹东'],
+      ['康定', '甘孜'],
+    ]) {
+      const hit = rocDyn.settlements.find((s) => s.ancient === anc && s.modern === mod);
+      assert(hit, `ROC must use historical name ${anc} (modern=${mod})`);
+    }
+    for (const twCity of ['台北', '台南', '高雄', '台中', '新竹', '基隆', '嘉义', '花莲', '台东']) {
+      const hit = rocDyn.settlements.find((s) => s.ancient === twCity);
+      assert(hit && hit.appear === 1945, `ROC Taiwan city ${twCity} must set appear=1945, got ${JSON.stringify(hit)}`);
+    }
+    for (const prcOnly of ['三沙', '大庆', '攀枝花', '克拉玛依', '鄂尔多斯', '张家界', '东营', '西双版纳']) {
+      assert(
+        !rocDyn.settlements.some((s) => s.ancient === prcOnly),
+        `ROC must not contain post-1949 city name "${prcOnly}"`
+      );
+    }
+  }
   for (const modCity of ['淮安', '温州', '嘉兴', '金华', '衢州', '丽水', '亳州', '阜阳', '连云港', '南通', '盐城', '无锡', '宜宾', '乐山', '泸州', '达州', '抚州', '宜春', '莆田', '随州', '邵阳', '郴州', '韶关', '肇庆', '梧州', '崇左', '三亚', '平凉', '庆阳', '保山', '山南', '阿里', '潍坊', '黄山', '南充', '西昌', '马鞍山', '运城', '绵阳', '酒泉', '抚顺', '牡丹江', '济宁', '怀化', '北海', '锡林郭勒', '忻州', '吴忠', '通化', '湛江', '茂名', '红河', '张家口', '葫芦岛', '日喀则', '江门', '赤峰', '定西', '海东', '淮南', '驻马店', '南平', '宝鸡', '周口', '烟台', '龙岩', '三明']) {
     assert(
       prcDyn.settlements.some((s) => s.modern === modCity && s.ancient === modCity) &&
@@ -1323,14 +1349,16 @@ async function runTraceGenealogySuite(ctx) {
     assert(fs.existsSync(path.join(ROOT, zhAsset)), `Missing preview asset file ${zhAsset}`);
   }
 
-  // 23p. Verify Republic of China Warlord Era (1916–1928) multi-faction snapshots (s_roc_a0, s_roc_w1..w4, s_roc_a)
+  // 23p. Verify Republic of China Warlord Era (1916–1928) & post-WWII snapshots (s_roc_a0, s_roc_w1..w4, s_roc_c, s_roc_d)
   for (const [rk, expectedTitles] of [
-    ['s_roc_a0', ['中华民国', '外蒙古（自治/苏控）']],
-    ['s_roc_w1', ['北洋政府 · 皖系（段祺瑞）', '直系（冯国璋 · 曹锟）', '奉系（张作霖）', '护法军政府 · 西南各系', '晋系（阎锡山）', '西北诸马', '新疆（杨增新）']],
-    ['s_roc_w2', ['北洋政府 · 直系（曹锟 · 吴佩孚）', '奉系（张作霖）', '皖系（卢永祥）', '广州政府（孙中山）', '西南川滇黔桂各系', '晋系（阎锡山）', '西北诸马', '新疆（杨增新）']],
-    ['s_roc_w3', ['北洋政府 · 奉系（张作霖）', '五省联军（孙传芳）', '直系（吴佩孚）', '西北国民军（冯玉祥）', '广州国民政府', '川滇黔军阀（刘湘 · 唐继尧）', '晋系（阎锡山）', '新疆（杨增新）']],
-    ['s_roc_w3b', ['北洋政府 · 奉系（张作霖）', '国民政府', '五省联军（孙传芳）', '直系（吴佩孚）', '西北国民军（冯玉祥）', '川滇黔军阀（刘湘 · 唐继尧）', '晋系（阎锡山）', '新疆（杨增新）']],
+    ['s_roc_a0', ['中华民国', '外蒙古（自治）']],
+    ['s_roc_w1', ['北洋政府 · 皖系（段祺瑞）', '直系（冯国璋 · 曹锟）', '奉系（张作霖）', '护法军政府 · 西南各系', '晋系（阎锡山）', '西北诸马', '新疆（杨增新）', '西藏地方', '外蒙古（自治）']],
+    ['s_roc_w2', ['北洋政府 · 直系（曹锟 · 吴佩孚）', '奉系（张作霖）', '皖系（卢永祥）', '广州政府（孙中山）', '西南川滇黔桂各系', '晋系（阎锡山）', '西北诸马', '新疆（杨增新）', '西藏地方', '外蒙古（自治）']],
+    ['s_roc_w3', ['北洋政府 · 奉系（张作霖）', '五省联军（孙传芳）', '直系（吴佩孚）', '西北国民军（冯玉祥）', '广州国民政府', '川滇黔军阀（刘湘 · 唐继尧）', '晋系（阎锡山）', '新疆（杨增新）', '西藏地方', '外蒙古（自治/苏控）']],
+    ['s_roc_w3b', ['北洋政府 · 奉系（张作霖）', '国民政府', '五省联军（孙传芳）', '直系（吴佩孚）', '西北国民军（冯玉祥）', '川滇黔军阀（刘湘 · 唐继尧）', '晋系（阎锡山）', '新疆（杨增新）', '西藏地方', '外蒙古（自治/苏控）']],
     ['s_roc_w4', ['国民政府', '安国军政府 · 奉系（张作霖）', '新疆（杨增新）']],
+    ['s_roc_c', ['中华民国', '日本', '朝鲜半岛']],
+    ['s_roc_d', ['中华民国', '日本', '朝鲜半岛']],
   ]) {
     const rs = snapshots[rk];
     assert(rs, `Missing ROC warlord snapshot ${rk}`);
@@ -1338,6 +1366,10 @@ async function runTraceGenealogySuite(ctx) {
     for (const et of expectedTitles) {
       assert(titles.has(et), `${rk} must include warlord polity "${et}"`);
     }
+  }
+  for (const preSovietKey of ['s_roc_a0', 's_roc_w1', 's_roc_w2']) {
+    const titles = new Set((snapshots[preSovietKey].polities || []).map((p) => p.title));
+    assert(!titles.has('外蒙古（自治/苏控）'), `${preSovietKey} (pre-1924) must not label Outer Mongolia as 苏控`);
   }
 
   // 23q. Mobile viewport UX & geometry guards (iPhone 13 Pro 390x664 portrait Person Chronicle + Cartographic Hairlines + Custom Route)
@@ -1458,6 +1490,176 @@ async function runTraceGenealogySuite(ctx) {
       !/展阅行迹|View Route/.test(appCode),
       'Legacy 展阅行迹 / View Route buttons must not exist in js/app.js'
     );
+  }
+
+  // 23q2. Sandtable P0 UX: animated draw-in, solid advance vs dashed retreat, labelPos + arrow avoidance, mobile slim dots (no Prev button)
+  {
+    assert(
+      styleCss.includes('@keyframes journeyDrawIn') &&
+        styleCss.includes('stroke-dasharray: none;') &&
+        styleCss.includes('.journey-track-focus.is-retreat {') &&
+        styleCss.includes('.journey-dir-mark.is-retreat .journey-chevron {') &&
+        styleCss.includes('prefers-reduced-motion: reduce') &&
+        styleCss.includes('#genealogy-card.is-person-step:not(.is-sheet-expanded)') &&
+        styleCss.includes('.person-step-dots'),
+      'style.css must define draw-in animation settling to stroke-dasharray: none, dashed retreat styling, reduced-motion guard, and mobile step-dot slimming'
+    );
+    const prevSvgNode = ctrl._svgNode;
+    const prevGrpJourney = ctrl.grpJourney;
+    const prevTypo = ctrl._rescaleSvgTypography;
+    const prevId = ctrl._id;
+    const prevSvg = ctrl.svg;
+    const prevRect = ctrl._cameraViewportRect;
+    const recordedSvg = [];
+    const makeMockEl = () => ({
+      attrs: {},
+      classList: {
+        _set: new Set(),
+        add(c) { this._set.add(c); },
+        remove(c) { this._set.delete(c); },
+        toggle(c, f) { if (f === undefined ? !this._set.has(c) : f) this._set.add(c); else this._set.delete(c); },
+        contains(c) { return this._set.has(c); },
+      },
+      style: {
+        setProperty(k, v) { this[k] = v; },
+      },
+      dataset: {},
+      innerHTML: '',
+      children: [],
+      textContent: '',
+      appendChild(ch) { this.children.push(ch); },
+      querySelector(sel) {
+        const cls = sel.startsWith('.') ? sel.slice(1) : sel;
+        for (const c of this.children) {
+          if (c.attrs && String(c.attrs.class || '').split(/\s+/).includes(cls)) return c;
+          const hit = c.querySelector(sel);
+          if (hit) return hit;
+        }
+        return null;
+      },
+      querySelectorAll(sel) {
+        const cls = sel.startsWith('.') ? sel.slice(1) : sel;
+        const out = [];
+        for (const c of this.children) {
+          if (c.attrs && String(c.attrs.class || '').split(/\s+/).includes(cls)) out.push(c);
+          out.push(...c.querySelectorAll(sel));
+        }
+        return out;
+      },
+      setAttribute(k, v) { this.attrs[k] = v; },
+      getAttribute(k) { return this.attrs[k]; },
+      addEventListener() {},
+    });
+    const mockFoot = makeMockEl();
+    try {
+      ctrl.grpJourney = makeMockEl();
+      ctrl._rescaleSvgTypography = () => {};
+      ctrl._svgNode = (tag, attrs = {}, parent = null) => {
+        const node = makeMockEl();
+        node.tag = tag;
+        node.attrs = { ...attrs };
+        for (const [k, v] of Object.entries(attrs)) {
+          if (k === 'class') {
+            String(v).split(/\s+/).filter(Boolean).forEach((c) => node.classList.add(c));
+          } else if (k.startsWith('data-')) {
+            const camel = k.slice(5).replace(/-([a-z])/g, (_, ch) => ch.toUpperCase());
+            node.dataset[camel] = String(v);
+          }
+        }
+        if (parent && typeof parent.appendChild === 'function') parent.appendChild(node);
+        recordedSvg.push(node);
+        return node;
+      };
+      ctrl._id = (id) => (id === 'genealogy-foot' ? mockFoot : prevId ? prevId.call(ctrl, id) : null);
+
+      assert(ctrl.openPersonChronicle('chibi', 5), 'Must open chibi Stop 5 (Huarong)');
+      const retreatPaths = recordedSvg.filter(
+        (n) => n.tag === 'path' && String(n.attrs.class || '').includes('journey-track-focus') && String(n.attrs.class || '').includes('is-retreat')
+      );
+      const advancePaths = recordedSvg.filter(
+        (n) => n.tag === 'path' && String(n.attrs.class || '').includes('journey-track-focus') && !String(n.attrs.class || '').includes('is-retreat')
+      );
+      const retreatMarks = recordedSvg.filter(
+        (n) => n.tag === 'g' && String(n.attrs.class || '').includes('journey-dir-mark') && String(n.attrs.class || '').includes('is-retreat')
+      );
+      assert(
+        retreatPaths.length === 1 && !retreatPaths[0].attrs.pathLength,
+        'Chibi Stop 5 Cao Cao retreat vector must render as .journey-track-focus.is-retreat without normalized pathLength'
+      );
+      assert(
+        advancePaths.length === 1 &&
+          !advancePaths[0].attrs.pathLength &&
+          Number(advancePaths[0].style['--draw-len']) >= 120,
+        'Chibi Stop 5 Sun-Liu pursuit prong must render as solid .journey-track-focus with pixel --draw-len >= 120 and no pathLength'
+      );
+      assert(retreatMarks.length === 1, 'Chibi Stop 5 retreat vector must attach .is-retreat to its direction mark');
+
+      assert(
+        mockFoot.innerHTML.includes('id="act-person-play"') &&
+          mockFoot.innerHTML.includes('id="act-person-next"') &&
+          !mockFoot.innerHTML.includes('上一站') &&
+          !mockFoot.innerHTML.includes('Previous'),
+        'Person footer must keep only Autoplay and Next without adding a Previous button'
+      );
+
+      recordedSvg.length = 0;
+      ctrl.selectPersonEvent(7, false);
+      const changshaPin = recordedSvg.find(
+        (n) => n.tag === 'g' && n.attrs['data-stop-idx'] === '7' && String(n.attrs.class || '').includes('is-current')
+      );
+      assert(
+        changshaPin &&
+          changshaPin.dataset.labelPos === 'bottom' &&
+          changshaPin.dataset.inDx !== undefined &&
+          changshaPin.dataset.inDy !== undefined,
+        'Chibi Stop 7 (Changsha) pin must carry data-label-pos="bottom" and incoming vector delta attributes'
+      );
+      ctrl._rescaleSvgTypography = prevTypo;
+      ctrl.svg = { getBoundingClientRect: () => ({ width: 1440, height: 900 }) };
+      ctrl._cameraViewportRect = null;
+      ctrl._rescaleActivePersonPins(1440, 0.7);
+      const changshaLbl = changshaPin.querySelector('.jn-label');
+      assert.strictEqual(
+        changshaLbl && changshaLbl.dataset && changshaLbl.dataset.slotIdx,
+        '1',
+        'Chibi Stop 7 (Changsha) label must resolve to bottom slot (slotIdx="1") away from incoming arrow'
+      );
+
+      recordedSvg.length = 0;
+      ctrl._rescaleSvgTypography = () => {};
+      ctrl.selectPersonEvent(3, false);
+      const xiakouPin = recordedSvg.find(
+        (n) => n.tag === 'g' && n.attrs['data-stop-idx'] === '3' && String(n.attrs.class || '').includes('is-current')
+      );
+      assert(
+        xiakouPin && Number(xiakouPin.dataset.inDy) < 0,
+        'Chibi Stop 3 (Xiakou) converging vector sum must point north (inDy < 0) away from both incoming arrows'
+      );
+      ctrl._rescaleSvgTypography = prevTypo;
+      ctrl._rescaleActivePersonPins(1440, 0.7);
+      const xiakouLbl = xiakouPin.querySelector('.jn-label');
+      assert.strictEqual(
+        xiakouLbl && xiakouLbl.dataset && xiakouLbl.dataset.slotIdx,
+        '0',
+        'Chibi Stop 3 (Xiakou) label must resolve to top slot (slotIdx="0") clear of both prongs'
+      );
+
+      const mockDotsEl = makeMockEl();
+      ctrl._id = (id) => (id === 'person-step-dots' ? mockDotsEl : prevId ? prevId.call(ctrl, id) : null);
+      ctrl._renderPersonStepDots(new Array(18).fill({ siteZh: '许昌', campColor: '#2b5b84' }), 3, false);
+      assert(
+        mockDotsEl.innerHTML.includes('class="psd-track"') && mockDotsEl.innerHTML.includes('4 / 18'),
+        '>15-stop figures must render a slim .psd-track progress bar with step counter on mobile'
+      );
+      ctrl.closeGenealogyCard();
+    } finally {
+      ctrl._svgNode = prevSvgNode;
+      ctrl.grpJourney = prevGrpJourney;
+      ctrl._rescaleSvgTypography = prevTypo;
+      ctrl._id = prevId;
+      ctrl.svg = prevSvg;
+      ctrl._cameraViewportRect = prevRect;
+    }
   }
 
   // 23r. Person Chronicle Search (点人溯事) Dataset, Bilingual Parity, Dedup & Round-Trip Guard
@@ -1696,7 +1898,9 @@ async function runTraceGenealogySuite(ctx) {
       const el = {
         textContent: '',
         dataset: {},
-        style: {},
+        style: {
+        setProperty(k, v) { this[k] = v; },
+      },
         scrollTop: 0,
         scrollHeight: 0,
         clientHeight: 400,
