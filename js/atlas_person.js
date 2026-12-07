@@ -13,7 +13,176 @@
   let SVG_ICONS = null;
 
   class AtlasPersonMixin {
+    _comparisonProfiles() {
+      const profiles = this.activePerson?.profiles;
+      if (
+        this.embed ||
+        !profiles?.length ||
+        profiles.length >= 4 ||
+        profiles.some((p) => !p.key || String(p.key).startsWith('adhoc_') || p.isStory || p.isRelic)
+      ) {
+        return null;
+      }
+      return profiles;
+    }
+
+    _startPersonCompare() {
+      const profiles = this._comparisonProfiles();
+      const input = this._id('inp-map-search');
+      const box = this._id('map-search-box');
+      const button = this._id('act-person-compare');
+      if (!profiles || !input || !box || !button) return;
+      this._closeQuickSearch();
+      this._personCompare = {
+        state: this.activePerson,
+        keys: new Set(profiles.map((p) => p.key)),
+        anchorZh: profiles[0].zh,
+        anchorEn: profiles[0].en,
+        count: profiles.length,
+        value: input.value,
+        label: input.getAttribute('aria-label'),
+      };
+      input.value = '';
+      const placeholder = this._searchPlaceholder(true);
+      input.placeholder = placeholder;
+      input.setAttribute('aria-label', placeholder);
+      box.classList.add('is-person-compare', 'is-expanded');
+      button.classList.add('is-active');
+      button.textContent = this.locale === 'en' ? 'Cancel' : this._zh('取消');
+      button.title = this.locale === 'en'
+        ? 'Search on the top-left to add a person (Esc to cancel)'
+        : this._zh('请在左上角搜索添加对比人物（Esc 取消）');
+      button.setAttribute('aria-expanded', 'true');
+      this._syncMobileSearchUi?.(true);
+      this._syncSearchClearBtn?.();
+      input.focus();
+      if (this._id('map-search-results')?.classList.contains('is-hidden')) {
+        this._renderQuickSearchDropdown?.();
+      }
+      const card = this._id('genealogy-card');
+      const frame = this._id('viewport-frame');
+      const sub = this._id('genealogy-sub');
+      // Reserve the picker's actual height below the header in an expanded mobile sheet.
+      const placeSearch = () => {
+        if (!card.classList.contains('is-sheet-expanded') || window.innerWidth > 900) return;
+        const top = sub.getBoundingClientRect().bottom - frame.getBoundingClientRect().top + 4;
+        box.style.setProperty('--compare-search-top', `${Math.round(top)}px`);
+        card.style.setProperty('--compare-search-space', `${Math.ceil(box.getBoundingClientRect().height + 8)}px`);
+      };
+      if (card && frame && sub && typeof ResizeObserver === 'function') {
+        const observer = new ResizeObserver(placeSearch);
+        this._personCompare.observer = observer;
+        observer.observe(box);
+        observer.observe(sub);
+        placeSearch();
+      }
+    }
+
+    _endPersonCompare() {
+      const session = this._personCompare;
+      if (!session) return;
+      this._personCompare = null;
+      session.observer?.disconnect();
+      this._id('genealogy-card')?.style.removeProperty('--compare-search-space');
+      const input = this._id('inp-map-search');
+      if (input) {
+        input.value = session.value;
+        if (session.label == null) input.removeAttribute('aria-label');
+        else input.setAttribute('aria-label', session.label);
+      }
+      const box = this._id('map-search-box');
+      box?.classList.remove('is-person-compare');
+      box?.style.removeProperty('--compare-search-top');
+      const button = this._id('act-person-compare');
+      if (button) {
+        button.classList.remove('is-active');
+        button.textContent = this.locale === 'en' ? 'Compare' : this._zh('对比');
+        button.removeAttribute('title');
+        button.setAttribute('aria-expanded', 'false');
+      }
+    }
+
+    _getCompareSuggestions(limit = 3) {
+      const profiles = this._comparisonProfiles();
+      if (!profiles || !profiles.length) return [];
+      const excluded = this._personCompare?.keys || new Set(profiles.map((p) => p.key));
+      const anchor = profiles[0];
+      const allProfiles = HistoricalAtlasController.PERSON_PROFILES || [];
+      const eligible = allProfiles.filter(
+        (p) => p && p.key && !p.isStory && !p.isRelic && !excluded.has(p.key)
+      );
+      if (!eligible.length) return [];
+
+      const spanOverlap = (a, b) => {
+        if (!Array.isArray(a?.span) || !Array.isArray(b?.span)) return 0;
+        return Math.min(a.span[1], b.span[1]) - Math.max(a.span[0], b.span[0]);
+      };
+      const sameEra = eligible
+        .map((p) => ({ p, ov: spanOverlap(anchor, p) }))
+        .filter(({ p, ov }) => ov >= 5 || (anchor.dynastyKey && p.dynastyKey === anchor.dynastyKey))
+        .sort((a, b) => {
+          const ovDiff = (b.ov >= 5 ? 1 : 0) - (a.ov >= 5 ? 1 : 0);
+          if (ovDiff !== 0) return ovDiff;
+          const jDiff = (b.p.journeyKey ? 1 : 0) - (a.p.journeyKey ? 1 : 0);
+          if (jDiff !== 0) return jDiff;
+          const evDiff = (b.p.evCount || 0) - (a.p.evCount || 0);
+          return evDiff !== 0 ? evDiff : b.ov - a.ov;
+        })
+        .map(({ p }) => p);
+
+      const crossEra = eligible
+        .filter((p) => p.dynastyKey !== anchor.dynastyKey && spanOverlap(anchor, p) < 5)
+        .sort((a, b) => {
+          const jDiff = (b.journeyKey ? 1 : 0) - (a.journeyKey ? 1 : 0);
+          if (jDiff !== 0) return jDiff;
+          return (b.evCount || 0) - (a.evCount || 0);
+        });
+      const crossJourneys = crossEra.filter((p) => p.journeyKey);
+      const h = [...String(anchor.key)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 0);
+      const offset = crossJourneys.length ? h % crossJourneys.length : 0;
+      const rotatedCross = [
+        ...crossJourneys.slice(offset),
+        ...crossJourneys.slice(0, offset),
+        ...crossEra.filter((p) => !p.journeyKey),
+      ];
+
+      const picked = [];
+      const pickedKeys = new Set();
+      const pushUnique = (p) => {
+        if (!p || pickedKeys.has(p.key) || picked.length >= limit) return;
+        pickedKeys.add(p.key);
+        picked.push(p);
+      };
+      for (const p of sameEra.slice(0, Math.min(2, limit))) pushUnique(p);
+      for (const p of rotatedCross) pushUnique(p);
+      for (const p of sameEra.slice(2)) pushUnique(p);
+      for (const p of eligible) pushUnique(p);
+
+      const idxByKey = new Map();
+      const idx = typeof this._ensureSearchIndex === 'function' ? this._ensureSearchIndex() : [];
+      for (const item of idx) {
+        if (item.kind === 'person' && item.personProfile?.key) {
+          idxByKey.set(item.personProfile.key, item);
+        }
+      }
+      return picked.map((p) => idxByKey.get(p.key) || { kind: 'person', personProfile: p });
+    }
+
+    _addPersonComparison(item) {
+      const session = this._personCompare;
+      const profiles = this._comparisonProfiles();
+      const candidate = item?.personProfile;
+      if (!session || session.state !== this.activePerson || !profiles ||
+          item.kind !== 'person' || !candidate?.key || candidate.isStory || candidate.isRelic ||
+          session.keys.has(candidate.key)) return;
+      this._closeQuickSearch();
+      const story = this._returnStoryState;
+      this._returnStoryState = null;
+      if (!this.openPersonChronicle([...profiles, candidate], -1)) this._returnStoryState = story;
+    }
+
     _clearActivePerson() {
+      if (this._personCompare) this._closeQuickSearch();
       const hadTimer = Boolean(this.personTimer);
       if (this.personTimer) {
         clearInterval(this.personTimer);
@@ -838,7 +1007,9 @@
     _resolvePersonInitialIdx(events, initialIdx) {
       if (!Array.isArray(events) || !events.length) return -1;
       if (typeof initialIdx === 'number') {
-        return initialIdx >= 0 && initialIdx < events.length ? initialIdx : -1;
+        if (!Number.isFinite(initialIdx)) return -1;
+        const idx = Math.trunc(initialIdx) || 0;
+        return idx >= 0 && idx < events.length ? idx : -1;
       }
       if (initialIdx && typeof initialIdx === 'object' && Number.isFinite(initialIdx.nearYear)) {
         const targetYear = initialIdx.nearYear;
@@ -964,6 +1135,7 @@
         this.hoverTip.classList.remove('is-interactive');
       }
 
+      if (this._personCompare) this._closeQuickSearch();
       this.activePerson = state;
       if (state.profile && state.profile.isStory) {
         this._returnStoryState = null;
@@ -1044,11 +1216,15 @@
     }
 
     openJourneyAsPerson(journeyKey, stopIdx = -1) {
+      const normStopIdx =
+        typeof stopIdx === 'number' && Number.isFinite(stopIdx)
+          ? Math.trunc(stopIdx) || 0
+          : -1;
       const needDetail = !this._isLoreDetailLoaded();
       if (!this.openPersonChronicle(journeyKey, -1)) {
         if (needDetail) {
           this._ensureLoreDetail().then(() => {
-            this.openJourneyAsPerson(journeyKey, stopIdx);
+            this.openJourneyAsPerson(journeyKey, normStopIdx);
           });
           return true;
         }
@@ -1056,19 +1232,19 @@
       }
       const applyStop = () => {
         if (
-          stopIdx >= 0 &&
+          normStopIdx >= 0 &&
           this.activePerson &&
           this.activePerson.profile &&
           this.activePerson.profile.key === journeyKey &&
           this.activePerson.events.length
         ) {
-          const matchIdx = this.activePerson.events.findIndex((ev) => ev.journeyStopIdx === stopIdx);
+          const matchIdx = this.activePerson.events.findIndex((ev) => ev.journeyStopIdx === normStopIdx);
           const targetIdx =
-            matchIdx >= 0 ? matchIdx : Math.min(this.activePerson.events.length - 1, stopIdx);
+            matchIdx >= 0 ? matchIdx : Math.min(this.activePerson.events.length - 1, normStopIdx);
           this.selectPersonEvent(targetIdx, true);
         }
       };
-      if (stopIdx >= 0) {
+      if (normStopIdx >= 0) {
         if (needDetail) {
           this._ensureLoreDetail().then(applyStop);
         } else {
@@ -1122,9 +1298,12 @@
 
     selectPersonEvent(idx, panCamera = true) {
       if (!this.activePerson || !this.activePerson.events.length) return;
+      const rawIdx = Number(idx);
+      if (!Number.isFinite(rawIdx)) return;
+      const normIdx = Math.trunc(rawIdx) || 0;
       this._scheduleUrlSync();
       const events = this.activePerson.events;
-      if (idx < 0) {
+      if (normIdx < 0) {
         this.activePersonEventIdx = -1;
         this._renderPersonPinsOverlay();
         this._renderPersonChronicleCard(true);
@@ -1133,7 +1312,7 @@
         }
         return;
       }
-      const clamped = Math.max(0, Math.min(events.length - 1, idx));
+      const clamped = Math.max(0, Math.min(events.length - 1, normIdx));
       this.activePersonEventIdx = clamped;
       const ev = events[clamped];
       if (typeof window !== 'undefined' && window.innerWidth <= 900) {
@@ -2659,7 +2838,7 @@
                       isEn ? c.en : c.zh
                     )}</span></span>`
                 )
-                .join('<span class="story-camp-vs">⚔</span>');
+                .join(`<span class="story-camp-vs">${isEn ? 'vs.' : '对'}</span>`);
               campLegendHtml = `<div class="story-camp-legend">${cItems}</div>`;
             }
             loreEl.innerHTML =
@@ -2723,17 +2902,33 @@
         const topicLinkBtn = tSlug
           ? `<a class="topic-inline-link" href="topics/${escHtml(tSlug)}.html" data-track="${topicTrack}" target="_blank" rel="noopener" title="${isEn ? 'Topic guide' : '查阅专题图志'}">${isEn ? 'Guide' : '图志'}</a>`
           : '';
+        const compareBtn = this._comparisonProfiles()
+          ? `<button type="button" class="gen-filter-pill${this._personCompare ? ' is-active' : ''}"
+              id="act-person-compare" aria-controls="map-search-box" aria-expanded="${Boolean(this._personCompare)}">${this._personCompare ? (isEn ? 'Cancel' : this._zh('取消')) : (isEn ? 'Compare' : this._zh('对比'))}</button>`
+          : '';
         if (subEl.classList) subEl.classList.remove('is-actions-only');
         subEl.innerHTML =
           `<span>${summaryTxt}</span>` +
           `<span class="person-sub-actions">` +
           `${returnStoryBtn}` +
-          `${topicLinkBtn}` +
+          `${topicLinkBtn}${compareBtn}` +
           `<button type="button" class="gen-filter-pill${
             curIdx < 0 ? ' is-hidden' : ''
           }" id="act-person-overview">${isEn ? '← Overview' : '← 全图总览'}</button>` +
           `</span>`;
 
+        const comparePill = this._id('act-person-compare');
+        if (comparePill) {
+          comparePill.addEventListener('mousedown', (e) => {
+            if (this._personCompare) e.preventDefault();
+          });
+          comparePill.addEventListener('click', () => {
+            if (this._personCompare) {
+              this._closeQuickSearch();
+              comparePill.focus();
+            } else this._startPersonCompare();
+          });
+        }
         const retBtn = this._id('act-return-story');
         if (retBtn && this._returnStoryState) {
           retBtn.addEventListener('click', () => {

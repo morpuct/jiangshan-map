@@ -287,6 +287,27 @@ async function runSearchRuntimeSuite(ctx) {
         jiangweiEvs.some((e) => e.year === 255 && e.siteZh === '狄道' && Math.abs(e.coord[0] - 104.62) < 1),
         'Jiang Wei 255 CE event must locate at 狄道 in Longxi (not 寿春)'
       );
+      const tangXianzu = ctrl._resolvePersonProfile('汤显祖');
+      assert.strictEqual(tangXianzu?.key, 'tangxianzu');
+      for (const name of ['湯顯祖', '汤若士', 'Tang Xianzu']) {
+        assert.strictEqual(ctrl._resolvePersonProfile(name), tangXianzu, `Tang Xianzu must resolve for "${name}"`);
+        const firstHit = ctrl._queryQuickSearch(name)[0];
+        assert(firstHit?.kind === 'person' && firstHit.personKey === 'tangxianzu',
+          `Tang Xianzu must lead map search results for "${name}"`);
+      }
+      assert.deepStrictEqual(Array.from(tangXianzu.span), [1550, 1616]);
+      const tangEvents = ctrl._collectPersonEvents(tangXianzu);
+      assert.deepStrictEqual(
+        Array.from(tangEvents, (ev) => [ev.year, ev.siteZh]),
+        [[1591, '雷州府徐闻县'], [1593, '处州府遂昌县'], [1598, '抚州临川']],
+        'Tang Xianzu must reuse the 1598 Linchuan landmark exactly once after the Xuwen and Suichang posts'
+      );
+      assert(
+        tangEvents[2].textZh.includes('《牡丹亭》题词署万历戊戌秋') &&
+          tangEvents[2].textEn.includes('preface to The Peony Pavilion is dated autumn 1598'),
+        "The 1598 person's landmark must preserve the independently dated preface in both languages"
+      );
+
       const yuxiProfile = ctrl._resolvePersonProfile('传国玉玺');
       assert(
         yuxiProfile && yuxiProfile.isRelic && ctrl._resolvePersonProfile('玉玺') === yuxiProfile && ctrl._resolvePersonProfile('和氏璧') === yuxiProfile,
@@ -1093,6 +1114,12 @@ async function runSearchRuntimeSuite(ctx) {
         assert(fs.existsSync(mcpServerPath), 'scripts/mcp_server.js must exist');
         new vm.Script(fs.readFileSync(mcpServerPath, 'utf8'), { filename: 'mcp_server.js' });
         if (!FAST_MODE) {
+          const mcpMod = require(mcpServerPath);
+          assert.strictEqual(
+            mcpMod.createMcpRuntime().ctrl._hasEnDict(),
+            true,
+            'MCP runtime must mark English dictionary as loaded (_hasEnDict() === true)'
+          );
           const mcpPinyinCases = [
             { query: 'nanjingtiaoyue', year: 1842, title: '南京条约' },
             { query: 'nán jīng tiáo yuē', year: 1842, title: '南京条约' },
@@ -1125,6 +1152,24 @@ async function runSearchRuntimeSuite(ctx) {
               method: 'tools/call',
               params: { name: 'search_atlas', arguments: { query } },
             })),
+            {
+              jsonrpc: '2.0',
+              id: 100,
+              method: 'tools/call',
+              params: { name: 'search_atlas', arguments: { query: '赤壁', limit: 3 } },
+            },
+            {
+              jsonrpc: '2.0',
+              id: 101,
+              method: 'tools/call',
+              params: { name: 'search_atlas', arguments: { query: '后唐', limit: 3 } },
+            },
+            {
+              jsonrpc: '2.0',
+              id: 102,
+              method: 'tools/call',
+              params: { name: 'inspect_person', arguments: { person: '苏轼', stop: '6' } },
+            },
           ]
             .map((r) => JSON.stringify(r))
             .join('\n') + '\n';
@@ -1140,7 +1185,7 @@ async function runSearchRuntimeSuite(ctx) {
             .map((line) => JSON.parse(line));
           assert.strictEqual(
             mcpLines.length,
-            5 + mcpPinyinCases.length,
+            8 + mcpPinyinCases.length,
             'mcp_server.js must return a JSON-RPC response for every request'
           );
           assert.strictEqual(mcpLines[0].result.serverInfo.name, 'jiangshan-atlas-mcp');
@@ -1174,6 +1219,14 @@ async function runSearchRuntimeSuite(ctx) {
               `MCP search_atlas(${query}) must find the ${year} ${title} event`
             );
           }
+          const chibiSearchRes = JSON.parse(mcpLines[5 + mcpPinyinCases.length].result.content[0].text);
+          assert.strictEqual(chibiSearchRes.results[0].kind, 'story');
+          assert.strictEqual(chibiSearchRes.results[0].storyKey, 'chibi');
+          const houtangSearchRes = JSON.parse(mcpLines[6 + mcpPinyinCases.length].result.content[0].text);
+          assert.strictEqual(houtangSearchRes.results[0].kind, 'polity');
+          assert.strictEqual(houtangSearchRes.results[0].polityKey, 'houtang');
+          const strStopRes = JSON.parse(mcpLines[7 + mcpPinyinCases.length].result.content[0].text);
+          assert.strictEqual(strStopRes.resolvedName, '徐州', 'inspect_person(苏轼, stop="6") must accept string stop');
         }
 
         // CUJ 40: English Mode Zero-CJK Leak & Clue Integrity Guard
@@ -3896,6 +3949,42 @@ async function runSearchRuntimeSuite(ctx) {
           sqHits.length > 0 && sqHits[0].kind === 'story' && sqHits[0].storyKey === 'chuhan',
           `Quick search for "${sq}" must surface the Chu-Han storyline (kind="story") at index 0`
         );
+      }
+
+      // The map card's picker only ranks eligible single-person results.
+      {
+        const results = (q, excluded = ['libai']) => ctrl._queryQuickSearch(q, new Set(excluded));
+        const du = results('杜甫');
+        assert(du.some((item) => item.personProfile?.key === 'dufu'), 'Compare must find Du Fu');
+        const su = results('Su Shi');
+        assert(su.some((item) => item.personProfile?.key === 'sushi'), 'Compare must find cross-era figures by English name');
+        for (const items of [du, su, results('李'), results('李白'), results('传国玉玺'), results('楚汉之争')]) {
+          assert(items.every(({ kind, personProfile: p }) =>
+            kind === 'person' && p?.key !== 'libai' && !p?.isRelic && !p?.isStory),
+          'Compare must exclude selected people, relics, stories, and other result kinds');
+        }
+        assert(!results('杜甫', ['libai', 'dufu']).some((item) => item.personProfile?.key === 'dufu'));
+        assert(results('李白 杜甫').every((item) => item.kind !== 'multi_person'));
+        assert(ctrl._queryQuickSearch('李白 杜甫').some((item) => item.kind === 'multi_person'),
+          'Compare must not change the normal multi-person search syntax');
+        if (typeof ctrl._getCompareSuggestions === 'function') {
+          const prevPerson = ctrl.activePerson;
+          ctrl.activePerson = { profiles: [{ key: 'adhoc_汉成帝', zh: '汉成帝' }] };
+          assert(
+            ctrl._comparisonProfiles() === null,
+            'Compare must not offer a button for non-shareable adhoc_* monarch profiles'
+          );
+          ctrl.activePerson = { profiles: [ctrl._resolvePersonProfile('libai')] };
+          const sug = ctrl._getCompareSuggestions(3);
+          ctrl.activePerson = prevPerson;
+          assert(
+            sug.length === 3 &&
+              new Set(sug.map((s) => s.personProfile?.key)).size === 3 &&
+              sug.some((s) => s.personProfile?.key === 'dufu') &&
+              sug.every((s) => s.kind === 'person' && s.personProfile?.key && s.personProfile.key !== 'libai' && !s.personProfile.isStory && !s.personProfile.isRelic),
+            'Compare suggestions must return 3 distinct eligible person candidates excluding the active person'
+          );
+        }
       }
 
       const qintongyiProf = ctrl._resolvePersonProfile('qintongyi');
